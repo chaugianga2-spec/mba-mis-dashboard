@@ -42,7 +42,16 @@ RED = "#DC2626"    # Cảnh báo khẩn cấp Dưới Ton_Min / Đứt gãy
 st.markdown(
     f"""
     <style>
-        .block-container {{ padding-top: 1.4rem; padding-bottom: 2rem; }}
+        .block-container {{ padding-top: 3.2rem !important; padding-bottom: 2rem; }}
+        div[data-testid="stTabs"] > div:first-child {{
+            position: sticky;
+            top: 2.8rem;
+            background-color: #FFFFFF;
+            z-index: 999;
+            padding-top: 0.4rem;
+            padding-bottom: 0.2rem;
+            border-bottom: 1px solid #E2E8F0;
+        }}
         .main-banner {{
             background: linear-gradient(135deg, {NAVY} 0%, #244775 100%);
             color: #FFFFFF;
@@ -1057,16 +1066,25 @@ with tab3:
             x=0,
             line_color=RED,
             line_width=2,
-            annotation_text="Ngưỡng 0",
-            annotation_position="bottom right",
-            annotation_font=dict(color=RED, size=11),
+        )
+        fig_stress.add_annotation(
+            x=0,
+            y=1.02,
+            xref="x",
+            yref="paper",
+            xanchor="center",
+            yanchor="bottom",
+            text="<b>Ngưỡng 0</b>",
+            showarrow=False,
+            font=dict(color=RED, size=11),
+            bgcolor="rgba(255,255,255,0.9)",
         )
         fig_stress.update_traces(cliponaxis=False)
         fig_stress.update_layout(
             xaxis=dict(range=[min(-25.0, min_x * 1.25), max_x * 1.22], gridcolor="#E2E8F0"),
             uniformtext=dict(minsize=9, mode="hide"),
             height=380,
-            margin=dict(t=65, b=70, l=10, r=25),
+            margin=dict(t=80, b=70, l=10, r=25),
             plot_bgcolor="white",
             legend=dict(orientation="h", yanchor="top", y=-0.18, xanchor="center", x=0.5),
         )
