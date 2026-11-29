@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-MBA MIS - DASHBOARD ĐIỀU HÀNH, CHẨN ĐOÁN & MÔ PHỎNG ĐỘ NHẠY (v1.2 — UX POLISHED)
+MBA MIS - DASHBOARD ĐIỀU HÀNH, CHẨN ĐOÁN & GIẢ LẬP WHAT-IF (CHUẨN 5 TIÊU CHÍ)
 ================================================================================
-Ứng dụng     : Quản trị Tồn kho & Tối ưu Chi phí Lưu kho (Streamlit + Plotly)
-Nguồn dữ liệu: data/cleaned/MBA_MIS_DuLieu_Kho_StarSchema_Cleaned.xlsx (6 sheets)
-Cấu trúc     :
-  - Tab 1: Điều Hành (Executive Summary) — Banner gọn, 5 KPI, 3 nhóm biểu đồ thoáng mắt
-  - Tab 2: Chẩn Đoán (Diagnostic) — Slicer, lọc nhanh cảnh báo, bảng 8 cột gọn, tải CSV/Excel
-  - Tab 3: Giả Lập What-If — 2 thanh trượt độ nhạy, công thức 25% & README thu gọn
+Tiêu chí thiết kế: Informative • Clarity • Design • Interactivity • Actionable Insights
+Nguồn dữ liệu    : data/cleaned/MBA_MIS_DuLieu_Kho_StarSchema_Cleaned.xlsx (6 sheets)
+Bảng màu ngữ nghĩa (4 màu nhất quán toàn ứng dụng):
+  - Xanh Navy (#1B365D)      : Số liệu chuẩn / nền điều hành
+  - Xanh Teal (#0F766E)      : Trạng thái An toàn / Đạt mục tiêu
+  - Vàng Hổ phách (#D97706)  : Cảnh báo Vượt Ton_Max (dư thừa giam vốn)
+  - Đỏ (#DC2626)             : Cảnh báo khẩn cấp Dưới Ton_Min / Đứt gãy cung ứng
 ================================================================================
 """
 
@@ -24,7 +25,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 # ------------------------------------------------------------------------------
-# 1. CẤU HÌNH TRANG (MẶC ĐỊNH THU GỌN SIDEBAR ĐỂ MỞ RỘNG KHUNG BIỂU ĐỒ)
+# 1. CẤU HÌNH TRANG & BẢNG MÀU NGỮ NGHĨA 4 MÀU NHẤT QUÁN
 # ------------------------------------------------------------------------------
 st.set_page_config(
     page_title="MBA MIS — Quản Trị Tồn Kho",
@@ -33,108 +34,131 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+NAVY = "#1B365D"   # Số liệu chuẩn
+TEAL = "#0F766E"   # An toàn / Đạt mục tiêu
+AMBER = "#D97706"  # Cảnh báo Vượt Ton_Max
+RED = "#DC2626"    # Cảnh báo khẩn cấp Dưới Ton_Min / Đứt gãy
+
 st.markdown(
-    """
+    f"""
     <style>
-        .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
-        .main-banner {
-            background: linear-gradient(135deg, #1B365D 0%, #274C77 100%);
+        .block-container {{ padding-top: 1.4rem; padding-bottom: 2rem; }}
+        .main-banner {{
+            background: linear-gradient(135deg, {NAVY} 0%, #244775 100%);
             color: #FFFFFF;
             padding: 1rem 1.35rem;
             border-radius: 10px;
-            border-left: 6px solid #F59E0B;
+            border-left: 6px solid {AMBER};
             margin-bottom: 1rem;
             box-shadow: 0 3px 10px rgba(27, 54, 93, 0.14);
-        }
-        .main-banner .kicker {
-            font-size: 0.76rem;
+        }}
+        .main-banner .kicker {{
+            font-size: 0.75rem;
             text-transform: uppercase;
-            letter-spacing: 0.07em;
+            letter-spacing: 0.08em;
             color: #FCD34D;
             font-weight: 700;
             margin-bottom: 0.25rem;
-        }
-        .main-banner h2 {
+        }}
+        .main-banner h2 {{
             color: #FFFFFF !important;
             margin: 0 !important;
-            font-size: 1.25rem !important;
+            font-size: 1.24rem !important;
             line-height: 1.35 !important;
             font-weight: 700 !important;
-        }
-        .kpi-card {
+        }}
+        .kpi-card {{
             background-color: #FFFFFF;
             border: 1px solid #E2E8F0;
-            border-top: 4px solid #1B365D;
+            border-top: 4px solid {NAVY};
             border-radius: 10px;
-            padding: 0.75rem 0.9rem;
+            padding: 0.78rem 0.9rem;
             box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-        }
-        .kpi-card.warn { border-top-color: #D97706; }
-        .kpi-card.danger { border-top-color: #DC2626; }
-        .kpi-card.teal { border-top-color: #0F766E; }
-        .kpi-label {
+        }}
+        .kpi-card.teal {{ border-top-color: {TEAL}; }}
+        .kpi-card.amber {{ border-top-color: {AMBER}; }}
+        .kpi-card.red {{ border-top-color: {RED}; }}
+        .kpi-label {{
             font-size: 0.78rem;
             color: #475569;
             font-weight: 600;
             margin-bottom: 0.25rem;
-        }
-        .kpi-value {
+        }}
+        .kpi-value {{
             font-size: 1.48rem;
             font-weight: 800;
-            color: #0F172A;
+            color: {NAVY};
             line-height: 1.15;
-        }
-        .kpi-sub {
+        }}
+        .kpi-sub {{
             font-size: 0.75rem;
             color: #64748B;
             margin-top: 0.22rem;
-        }
-        .takeaway {
+        }}
+        .takeaway {{
             background-color: #F8FAFC;
-            border-left: 3px solid #0F766E;
+            border-left: 3px solid {TEAL};
             padding: 0.45rem 0.75rem;
             border-radius: 6px;
             font-size: 0.85rem;
             color: #1E293B;
-            margin-top: 0.2rem;
+            margin-top: 0.15rem;
             margin-bottom: 0.4rem;
-        }
-        .filter-bar {
-            background-color: #EFF6FF;
-            border: 1px solid #BFDBFE;
+        }}
+        .filter-bar {{
+            background-color: #F1F5F9;
+            border-left: 4px solid {NAVY};
             padding: 0.48rem 0.85rem;
-            border-radius: 8px;
+            border-radius: 6px;
             font-size: 0.84rem;
-            color: #1E3A8A;
+            color: {NAVY};
             margin-bottom: 0.75rem;
-        }
+        }}
+        .decision-box {{
+            padding: 0.9rem 1.15rem;
+            border-radius: 10px;
+            margin-top: 0.5rem;
+            margin-bottom: 0.85rem;
+            font-size: 0.93rem;
+            line-height: 1.45;
+        }}
+        .decision-ok {{
+            background-color: #ECFDF5;
+            border: 1px solid #A7F3D0;
+            border-left: 6px solid {TEAL};
+            color: #065F46;
+        }}
+        .decision-warn {{
+            background-color: #FFFBEB;
+            border: 1px solid #FDE68A;
+            border-left: 6px solid {AMBER};
+            color: #92400E;
+        }}
+        .decision-danger {{
+            background-color: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-left: 6px solid {RED};
+            color: #991B1B;
+        }}
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# Bảng màu chuẩn quản trị
-NAVY = "#1B365D"
-BLUE = "#2563EB"
-TEAL = "#0F766E"
-AMBER = "#D97706"
-RED = "#DC2626"
-SLATE = "#64748B"
-
-# Đường dẫn tương đối chuẩn Linux/Windows
+# Đường dẫn tương đối chuẩn Linux / Windows
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "cleaned" / "MBA_MIS_DuLieu_Kho_StarSchema_Cleaned.xlsx"
 
 
 # ------------------------------------------------------------------------------
-# 2. TẢI DỮ LIỆU & HÀM TIỆN ÍCH
+# 2. TẢI DỮ LIỆU SẠCH & HÀM TIỆN ÍCH
 # ------------------------------------------------------------------------------
 @st.cache_data(show_spinner="Đang tải dữ liệu Star Schema...")
 def load_cleaned_data(file_path: Path) -> Dict[str, pd.DataFrame]:
     if not file_path.exists():
         raise FileNotFoundError(
             f"Không tìm thấy tệp dữ liệu sạch: {file_path}. "
-            "Vui lòng chạy scripts/etl_clean_and_verify.py hoặc tải thư mục data/ lên kho lưu trữ."
+            "Vui lòng chạy scripts/etl_clean_and_verify.py hoặc tải thư mục data/ lên GitHub."
         )
     sheets = {
         "dim": pd.read_excel(file_path, sheet_name="Dim_HangHoa"),
@@ -158,20 +182,29 @@ def fmt_trieu(vnd: float) -> str:
     return f"{vnd / 1e6:,.1f} tr"
 
 
-def build_sku_recommendation(row: pd.Series) -> str:
-    """Sinh khuyến nghị hành động ngắn gọn, rõ ràng cho từng mã SKU."""
+def build_sku_action(row: pd.Series) -> str:
+    """Đề xuất hành động ngắn gọn, cụ thể theo từng mã SKU."""
     status = row["Trang_Thai_Ton"]
     if status == "Vượt Ton_Max":
         if row["Nhom_Hang"] in ("Điện tử", "Nội thất"):
-            return f"Giảm nhập / xả {int(row['SL_Vuot_Max'])} {row['DVT']} (dư {fmt_trieu(row['Gia_Tri_Vuot_Max'])})"
-        return f"Tạm dừng nhập (dư {int(row['SL_Vuot_Max'])} {row['DVT']})"
+            return f"Giảm nhập / xả {int(row['SL_Vuot_Max'])} {row['DVT']}"
+        return f"Tạm dừng nhập (dư {int(row['SL_Vuot_Max'])})"
     if status == "Dưới Ton_Min":
-        return f"Bổ sung ngay ≥{int(row['SL_Duoi_Min'])} {row['DVT']} ({fmt_trieu(row['Gia_Tri_Duoi_Min'])})"
-    return "Duy trì hạn mức hiện tại"
+        return f"Bổ sung ngay ≥{int(row['SL_Duoi_Min'])} {row['DVT']}"
+    return "Duy trì hạn mức"
+
+
+def format_capital_delta(row: pd.Series) -> str:
+    """Hiển thị gọn giá trị vốn vượt Max hoặc thiếu Min vào 1 cột duy nhất."""
+    if row["Gia_Tri_Vuot_Max"] > 0:
+        return f"Vượt {fmt_trieu(row['Gia_Tri_Vuot_Max'])}"
+    if row["Gia_Tri_Duoi_Min"] > 0:
+        return f"Thiếu {fmt_trieu(row['Gia_Tri_Duoi_Min'])}"
+    return "—"
 
 
 def to_excel_bytes(df_export: pd.DataFrame, sheet_name: str = "SKU_DaLoc") -> bytes:
-    """Xuất DataFrame ra tệp Excel (.xlsx) trong bộ nhớ để tải trực tiếp."""
+    """Xuất DataFrame ra tệp Excel (.xlsx) trong bộ nhớ."""
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         df_export.to_excel(writer, index=False, sheet_name=sheet_name)
@@ -183,9 +216,9 @@ df_xuat = data["xuat"]
 df_survey = data["survey"]
 df_sku = data["sku"].copy()
 df_nhom = data["nhom"].copy()
-df_sku["Khuyen_Nghi"] = df_sku.apply(build_sku_recommendation, axis=1)
+df_sku["Hanh_Dong_De_Xuat"] = df_sku.apply(build_sku_action, axis=1)
 
-# Khởi tạo trạng thái bộ lọc (hỗ trợ nút Đặt lại bộ lọc mượt mà)
+# Khởi tạo session_state cho 4 bộ lọc Sidebar & bộ lọc nhanh Tab 2
 all_groups = sorted(df_sku["Nhom_Hang"].unique().tolist())
 all_channels = sorted(df_xuat["Kenh_Phan_Phoi_Hoac_Bo_Phan"].unique().tolist())
 status_order = ["Dưới Ton_Min", "Vượt Ton_Max", "An toàn"]
@@ -196,7 +229,7 @@ st.session_state.setdefault("flt_groups", all_groups)
 st.session_state.setdefault("flt_channels", all_channels)
 st.session_state.setdefault("flt_statuses", status_order)
 st.session_state.setdefault("flt_date_range", (min_date, max_date))
-st.session_state.setdefault("flt_only_alerts", False)
+st.session_state.setdefault("flt_quick_mode", "Tất cả 20 SKU")
 
 
 def reset_all_filters() -> None:
@@ -204,31 +237,26 @@ def reset_all_filters() -> None:
     st.session_state["flt_channels"] = list(all_channels)
     st.session_state["flt_statuses"] = list(status_order)
     st.session_state["flt_date_range"] = (min_date, max_date)
-    st.session_state["flt_only_alerts"] = False
+    st.session_state["flt_quick_mode"] = "Tất cả 20 SKU"
 
 
 # ------------------------------------------------------------------------------
-# 3. SIDEBAR SLICER (MẶC ĐỊNH THU GỌN — DÙNG CHO TAB 2)
+# 3. SIDEBAR SLICER (MẶC ĐỊNH THU GỌN — 4 BỘ LỌC CHO TAB 2)
 # ------------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown("### 🎛️ Bộ Lọc (Tab 2)")
-    st.button(
-        "🔄 Đặt lại mặc định",
-        key="btn_reset_sidebar",
-        on_click=reset_all_filters,
-        width="stretch",
-    )
+    st.markdown("### 🎛️ Bộ Lọc Chẩn Đoán (Tab 2)")
+    st.button("🔄 Đặt lại bộ lọc", key="btn_reset_sidebar", on_click=reset_all_filters, width="stretch")
     sel_groups = st.multiselect("Nhóm hàng", options=all_groups, key="flt_groups")
-    sel_channels = st.multiselect("Kênh / Bộ phận", options=all_channels, key="flt_channels")
-    sel_statuses = st.multiselect("Trạng thái tồn", options=status_order, key="flt_statuses")
+    sel_channels = st.multiselect("Kênh phân phối / Bộ phận", options=all_channels, key="flt_channels")
+    sel_statuses = st.multiselect("Trạng thái tồn kho", options=status_order, key="flt_statuses")
     sel_date_range = st.date_input(
-        "Thời gian xuất kho",
+        "Khoảng thời gian xuất kho",
         min_value=min_date,
         max_value=max_date,
         key="flt_date_range",
     )
     st.divider()
-    st.caption("Kỳ dữ liệu: 01/01/2025 – 30/06/2025 • 992 phiếu xuất sạch.")
+    st.caption("Kỳ dữ liệu: 01/01/2025 – 30/06/2025 • 992 giao dịch sạch.")
 
 if isinstance(sel_date_range, (tuple, list)) and len(sel_date_range) == 2:
     start_date, end_date = sel_date_range[0], sel_date_range[1]
@@ -236,33 +264,34 @@ else:
     start_date, end_date = min_date, max_date
 
 # ------------------------------------------------------------------------------
-# 4. TIÊU ĐỀ & 3 TAB CHÍNH
+# 4. TIÊU ĐỀ ỨNG DỤNG & 3 TAB PHÂN CẤP 3 TẦNG
 # ------------------------------------------------------------------------------
 st.markdown("### 📦 Quản Trị Tồn Kho & Tối Ưu Chi Phí Lưu Kho (MBA MIS)")
 
 tab1, tab2, tab3 = st.tabs(
     [
-        "📊 Điều Hành (Executive)",
-        "🔍 Chẩn Đoán (SKU & Lọc)",
-        "🎚️ Giả Lập What-If",
+        "📊 Tab 1: Điều Hành (30s Overview)",
+        "🔍 Tab 2: Chẩn Đoán SKU (Diagnostic)",
+        "🎚️ Tab 3: Giả Lập & Hành Động (What-If)",
     ]
 )
 
 # ==============================================================================
-# TAB 1: TRANG ĐIỀU HÀNH (EXECUTIVE SUMMARY — ĐỌC NHANH TRONG 30 GIÂY)
+# TAB 1: TRANG ĐIỀU HÀNH (INFORMATIVE & CLARITY — ĐỌC HIỂU TRONG 30 GIÂY)
 # ==============================================================================
 with tab1:
+    # Tầng 1: Kết luận quản trị (1 câu dưới 25 từ)
     st.markdown(
         """
         <div class="main-banner">
-            <div class="kicker">Kết luận quản trị • Kỳ 6 tháng đầu năm 2025</div>
-            <h2>Giải phóng 643+ triệu vốn Điện tử &amp; Nội thất → Giảm 25% chi phí lưu kho, không đứt hàng</h2>
+            <div class="kicker">Kết luận quản trị trọng tâm • Kỳ 6 tháng đầu năm 2025</div>
+            <h2>Giải phóng 643+ triệu vốn tồn vượt mức ở nhóm Điện tử &amp; Nội thất giúp giảm 25% chi phí lưu kho</h2>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # 5 thẻ KPI cốt lõi — súc tích, giữ nguyên 100% số liệu kiểm chứng
+    # Tầng 2: Đúng 5 thẻ KPI kiểm chứng độc lập
     kpi_total_rev = float(df_xuat["Thanh_Tien"].sum())
     kpi_total_inv = float(df_sku["Gia_Tri_Ton_Cuoi_Ky"].sum())
     kpi_excess_val = float(df_sku["Gia_Tri_Vuot_Max"].sum())
@@ -275,16 +304,16 @@ with tab1:
     with c1:
         st.markdown(
             f"""<div class="kpi-card">
-                <div class="kpi-label">Doanh thu xuất</div>
+                <div class="kpi-label">Tổng doanh thu xuất</div>
                 <div class="kpi-value">{fmt_ty(kpi_total_rev)}</div>
-                <div class="kpi-sub">992 phiếu sạch</div>
+                <div class="kpi-sub">992 giao dịch sạch</div>
             </div>""",
             unsafe_allow_html=True,
         )
     with c2:
         st.markdown(
             f"""<div class="kpi-card teal">
-                <div class="kpi-label">Tồn kho cuối kỳ</div>
+                <div class="kpi-label">Giá trị tồn cuối kỳ</div>
                 <div class="kpi-value">{fmt_ty(kpi_total_inv)}</div>
                 <div class="kpi-sub">{int(df_sku['Ton_Cuoi_Ky'].sum()):,} đơn vị</div>
             </div>""",
@@ -292,7 +321,7 @@ with tab1:
         )
     with c3:
         st.markdown(
-            f"""<div class="kpi-card warn">
+            f"""<div class="kpi-card amber">
                 <div class="kpi-label">Vốn vượt Ton_Max</div>
                 <div class="kpi-value">{fmt_ty(kpi_excess_val)}</div>
                 <div class="kpi-sub">{kpi_excess_pct:.1f}% tổng tồn • 6 SKU</div>
@@ -301,10 +330,10 @@ with tab1:
         )
     with c4:
         st.markdown(
-            f"""<div class="kpi-card danger">
+            f"""<div class="kpi-card red">
                 <div class="kpi-label">SKU dưới Ton_Min</div>
                 <div class="kpi-value">{kpi_under_min_cnt} SKU</div>
-                <div class="kpi-sub">Bù tối thiểu {fmt_trieu(kpi_shortage_cost)}</div>
+                <div class="kpi-sub">Cần bù {fmt_trieu(kpi_shortage_cost)}</div>
             </div>""",
             unsafe_allow_html=True,
         )
@@ -313,14 +342,14 @@ with tab1:
             f"""<div class="kpi-card">
                 <div class="kpi-label">Điểm hài lòng TB</div>
                 <div class="kpi-value">{kpi_avg_csat:.2f} / 5.0</div>
-                <div class="kpi-sub">30 khảo sát</div>
+                <div class="kpi-sub">30 phiếu khảo sát</div>
             </div>""",
             unsafe_allow_html=True,
         )
 
     st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
 
-    # --- HÀNG 1: BIỂU ĐỒ 1 & BIỂU ĐỒ 2 ---
+    # Tầng 3: Biểu đồ trả lời câu hỏi nghiệp vụ (4 màu ngữ nghĩa, không chồng chữ)
     col_left, col_right = st.columns(2, gap="medium")
 
     with col_left:
@@ -334,7 +363,7 @@ with tab1:
         fig1 = go.Figure()
         fig1.add_trace(
             go.Bar(
-                name="Trong hạn mức (≤ Max)",
+                name="Vốn trong hạn mức (≤ Max)",
                 x=df_nhom_plot["Nhom_Hang"],
                 y=df_nhom_plot["Trong_Han_Muc_Tr"],
                 marker_color=NAVY,
@@ -348,13 +377,13 @@ with tab1:
         )
         fig1.add_trace(
             go.Bar(
-                name="Vượt Ton_Max (cần xả)",
+                name="Vốn vượt Ton_Max",
                 x=df_nhom_plot["Nhom_Hang"],
                 y=df_nhom_plot["Vuot_Max_Tr"],
                 marker_color=AMBER,
                 text=df_nhom_plot["Vuot_Max_Tr"].apply(lambda v: f"+{v:,.0f}tr" if v >= 10 else ""),
                 textposition="outside",
-                textfont=dict(color="#92400E", size=11),
+                textfont=dict(color=AMBER, size=11),
                 cliponaxis=False,
                 hovertemplate="<b>%{x}</b><br>Vượt Ton_Max: %{y:,.1f} triệu<extra></extra>",
             )
@@ -384,13 +413,13 @@ with tab1:
         )
         st.plotly_chart(fig1, width="stretch")
         st.markdown(
-            '<div class="takeaway">💡 <b>Điện tử & Nội thất</b> chiếm <b>99.97%</b> vốn vượt Max (1,561.6 triệu).</div>',
+            '<div class="takeaway">💡 <b>Điện tử & Nội thất</b> chiếm <b>99.97%</b> tổng vốn vượt Max (1.56 tỷ).</div>',
             unsafe_allow_html=True,
         )
-        with st.expander("💡 Xem giải thích chi tiết"):
+        with st.expander("💡 Xem phân tích chi tiết"):
             st.write(
-                "Điện tử dư 1,391.6 triệu (89.1%) và Nội thất dư 170.0 triệu (10.9%). "
-                "Chỉ cần cắt giảm 41.2%–45% phần vượt Max ở 2 nhóm này là đạt mục tiêu giảm 25% chi phí lưu kho."
+                "Nhóm Điện tử dư 1,391.6 triệu (89.1%) và Nội thất dư 170.0 triệu (10.9%). "
+                "Chỉ cần cắt giảm 41.6%–45% phần vượt Max của 2 nhóm này là đạt mục tiêu giảm 25% chi phí lưu kho."
             )
 
     with col_right:
@@ -426,11 +455,11 @@ with tab1:
                 text=df_surv_agg["Diem_HL_TB"].apply(lambda v: f"{v:.2f} ★"),
                 textposition="inside",
                 insidetextanchor="middle",
-                textfont=dict(color="white", size=12, weight="bold"),
+                textfont=dict(color="white", size=12),
                 cliponaxis=False,
                 customdata=df_surv_agg[["So_Khao_Sat", "Ty_Le_Thieu"]],
                 hovertemplate=(
-                    "<b>%{x}</b><br>Hài lòng TB: %{y:.2f}/5<br>"
+                    "<b>%{x}</b><br>Điểm hài lòng: %{y:.2f}/5<br>"
                     "Số khảo sát: %{customdata[0]} • Thiếu hàng: %{customdata[1]:.0f}%<extra></extra>"
                 ),
                 yaxis="y",
@@ -448,13 +477,13 @@ with tab1:
                 textposition="top center",
                 textfont=dict(color=NAVY, size=11),
                 cliponaxis=False,
-                hovertemplate="<b>%{x}</b><br>Chờ giao TB: %{y:.2f} ngày<extra></extra>",
+                hovertemplate="<b>%{x}</b><br>Thời gian chờ giao: %{y:.2f} ngày<extra></extra>",
                 yaxis="y2",
             )
         )
         fig2.update_layout(
             title=dict(
-                text="<b>2. Tồn kho tác động ra sao đến hài lòng & chờ giao?</b>",
+                text="<b>2. Tồn kho ảnh hưởng ra sao đến hài lòng & chờ giao?</b>",
                 font=dict(size=14, color=NAVY),
                 x=0,
             ),
@@ -475,16 +504,16 @@ with tab1:
         )
         st.plotly_chart(fig2, width="stretch")
         st.markdown(
-            '<div class="takeaway">💡 <b>Dưới Ton_Min</b> khiến hài lòng tụt còn <b>1.75★</b> và chờ giao <b>4.75 ngày</b>.</div>',
+            '<div class="takeaway">💡 <b>Dưới Ton_Min</b> kéo hài lòng xuống <b>1.75★</b> và chờ giao <b>4.75 ngày</b>.</div>',
             unsafe_allow_html=True,
         )
-        with st.expander("💡 Xem giải thích chi tiết"):
+        with st.expander("💡 Xem phân tích chi tiết"):
             st.write(
-                "100% khảo sát ở nhóm Dưới Ton_Min phản ánh thiếu hàng. Trong khi đó, tồn Vượt Ton_Max chỉ tăng "
-                "+0.25 điểm so với An toàn (4.50 → 4.75) nhưng lại giam tới 1.56 tỷ VNĐ vốn."
+                "100% phản hồi ở nhóm Dưới Ton_Min gặp tình trạng thiếu hàng. Ngược lại, tồn Vượt Ton_Max "
+                "chỉ nhích +0.25 điểm so với An toàn (4.50 → 4.75) nhưng giam tới 1.56 tỷ vốn lưu động."
             )
 
-    # --- HÀNG 2: BIỂU ĐỒ 3 TÁCH THÀNH 2 CỘT ĐỘC LẬP (KHÔNG CHỒNG CHỮ TRỤC X) ---
+    # Biểu đồ 3 tách thành 2 cột độc lập (thứ trong tuần & giai đoạn tháng)
     df_time = df_xuat.copy()
     dow_labels = {0: "Thứ 2", 1: "Thứ 3", 2: "Thứ 4", 3: "Thứ 5", 4: "Thứ 6", 5: "Thứ 7", 6: "CN"}
     df_time["DOW_Num"] = df_time["Ngay_Xuat"].dt.day_of_week
@@ -539,8 +568,8 @@ with tab1:
             go.Bar(
                 x=df_eom["Giai_Doan"].astype(str),
                 y=df_eom["Tong_SL"],
-                marker_color=[SLATE, BLUE, RED],
-                width=0.5,
+                marker_color=[NAVY, NAVY, RED],
+                width=0.48,
                 text=df_eom.apply(lambda r: f"{int(r['Tong_SL']):,} ({r['Ty_Trong']:.0f}%)", axis=1),
                 textposition="outside",
                 cliponaxis=False,
@@ -560,52 +589,50 @@ with tab1:
         st.plotly_chart(fig3b, width="stretch")
 
     st.markdown(
-        '<div class="takeaway">💡 Nhu cầu dồn mạnh vào <b>Thứ 2 (32.6%)</b> và <b>Cuối tháng 21–31 (46.5%)</b> → cần tái bổ sung trước ngày 18–20.</div>',
+        '<div class="takeaway">💡 Áp lực dồn vào <b>Thứ 2 (32.6%)</b> &amp; <b>Cuối tháng 21–31 (46.5%)</b> → châm hàng trước ngày 18.</div>',
         unsafe_allow_html=True,
     )
-    with st.expander("💡 Xem giải thích chi tiết"):
+    with st.expander("💡 Xem phân tích chi tiết"):
         st.write(
-            "Áp lực xuất kho cuối tháng cao gần gấp đôi đầu/giữa tháng (1,869 đv vs 1,015 đv), khớp hoàn toàn "
-            "với phản ánh khảo sát về tình trạng 6 mã bán chạy thường xuyên hụt dưới Ton_Min vào cuối tháng."
+            "Sản lượng xuất cuối tháng (1,869 đv) cao gần gấp đôi đầu tháng (1,015 đv), lý giải trực tiếp vì sao "
+            "6 mã tiêu hao nhanh thường xuyên rơi xuống dưới Ton_Min vào tuần cuối mỗi tháng."
         )
 
 
 # ==============================================================================
-# TAB 2: TRANG CHẨN ĐOÁN & KHOAN SÂU (DIAGNOSTIC — THOÁNG MẮT, ÍT KÉO NGANG)
+# TAB 2: CHẨN ĐOÁN SKU (INTERACTIVITY — LỌC 1 CLICK, BẢNG 9 CỘT KHÔNG CUỘN NGANG)
 # ==============================================================================
 with tab2:
-    h_col1, h_col2 = st.columns([3.5, 1.0])
-    with h_col1:
-        st.markdown("#### 🔍 Chẩn Đoán Chi Tiết 20 Mã SKU")
-    with h_col2:
+    h1, h2 = st.columns([3.6, 1.0])
+    with h1:
+        st.markdown("#### 🔍 Chẩn Đoán & Khoan Sâu Theo Mã SKU")
+    with h2:
         st.button("🔄 Đặt lại bộ lọc", key="btn_reset_tab2", on_click=reset_all_filters, width="stretch")
 
     st.markdown(
         f"""
         <div class="filter-bar">
-            📱 Bấm <b><code>&gt;</code></b> góc trên trái để mở Sidebar lọc •
-            Đang chọn: <b>{len(sel_groups)}/4</b> nhóm • <b>{len(sel_channels)}/{len(all_channels)}</b> kênh •
+            📱 Mở thanh lọc chi tiết bằng nút <b><code>&gt;</code></b> góc trên trái •
+            Đang lọc: <b>{len(sel_groups)}/4</b> nhóm • <b>{len(sel_channels)}/{len(all_channels)}</b> kênh •
             <b>{len(sel_statuses)}/3</b> trạng thái • <code>{start_date.strftime('%d/%m')}–{end_date.strftime('%d/%m/%Y')}</code>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    tb1, tb2 = st.columns([1.15, 1.25])
-    with tb1:
-        only_alert_skus = st.checkbox(
-            "🚨 Chỉ hiện mã cảnh báo (Vượt Max / Dưới Min)",
-            key="flt_only_alerts",
-        )
-    with tb2:
-        table_view_mode = st.radio(
-            "Hiển thị bảng:",
-            options=["Gọn (8 cột chính)", "Đầy đủ (15 cột)"],
-            index=0,
-            horizontal=True,
-        )
+    # Thanh lọc nhanh 1 cú nhấp chuột ngay đầu trang
+    quick_mode = st.radio(
+        "Lọc nhanh danh sách SKU:",
+        options=["Tất cả 20 SKU", "Chỉ hiện SKU cảnh báo (Vượt Max / Dưới Min)"],
+        horizontal=True,
+        key="flt_quick_mode",
+    )
 
-    effective_statuses = [s for s in sel_statuses if s != "An toàn"] if only_alert_skus else list(sel_statuses)
+    effective_statuses = (
+        [s for s in sel_statuses if s != "An toàn"]
+        if quick_mode == "Chỉ hiện SKU cảnh báo (Vượt Max / Dưới Min)"
+        else list(sel_statuses)
+    )
 
     df_xuat_filt = df_xuat[
         (df_xuat["Nhom_Hang"].isin(sel_groups))
@@ -638,84 +665,58 @@ with tab2:
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("SKU hiển thị", f"{len(df_sku_filt)} / 20")
     m2.metric("Doanh thu (lọc)", fmt_trieu(df_xuat_filt["Thanh_Tien"].sum()))
-    m3.metric("SL xuất (lọc)", f"{int(df_xuat_filt['So_Luong'].sum()):,} đv")
+    m3.metric("Sản lượng xuất (lọc)", f"{int(df_xuat_filt['So_Luong'].sum()):,} đv")
     m4.metric("Vốn vượt Max", fmt_trieu(df_sku_filt["Gia_Tri_Vuot_Max"].sum()))
 
-    # Bảng đầy đủ 15 cột để tải file CSV/Excel
-    df_table_full = df_sku_filt[
+    # Bảng 9 cột cốt lõi hiển thị vừa 1 màn hình (không cuộn ngang)
+    if df_sku_filt.empty:
+        df_table_9 = pd.DataFrame()
+    else:
+        df_table_9 = pd.DataFrame(
+            {
+                "Mã SKU": df_sku_filt["Ma_Hang"],
+                "Tên hàng": df_sku_filt["Ten_Hang"],
+                "Nhóm hàng": df_sku_filt["Nhom_Hang"],
+                "Trạng thái": df_sku_filt["Trang_Thai_Ton"],
+                "Tồn CK": df_sku_filt["Ton_Cuoi_Ky"],
+                "Min": df_sku_filt["Ton_Min"],
+                "Max": df_sku_filt["Ton_Max"],
+                "Vốn vượt Max / Thiếu Min": [format_capital_delta(r) for _, r in df_sku_filt.iterrows()],
+                "Hành động đề xuất": df_sku_filt["Hanh_Dong_De_Xuat"],
+            }
+        )
+
+    # Bảng đầy đủ để xuất file CSV/Excel phục vụ mua hàng
+    df_export = df_sku_filt[
         [
             "Ma_Hang", "Ten_Hang", "Nhom_Hang", "Trang_Thai_Ton",
             "Ton_Dau_Ky", "Tong_Nhap", "Tong_Xuat", "SL_Xuat_Loc",
             "Ton_Cuoi_Ky", "Ton_Min", "Ton_Max",
-            "Gia_Tri_Ton_Cuoi_Ky", "Gia_Tri_Vuot_Max", "Gia_Tri_Duoi_Min", "Khuyen_Nghi",
+            "Gia_Tri_Ton_Cuoi_Ky", "Gia_Tri_Vuot_Max", "Gia_Tri_Duoi_Min", "Hanh_Dong_De_Xuat",
         ]
-    ].rename(
-        columns={
-            "Ma_Hang": "Mã", "Ten_Hang": "Tên hàng", "Nhom_Hang": "Nhóm", "Trang_Thai_Ton": "Trạng thái",
-            "Ton_Dau_Ky": "Tồn ĐK", "Tong_Nhap": "Nhập 6T", "Tong_Xuat": "Xuất 6T", "SL_Xuat_Loc": "Xuất (Lọc)",
-            "Ton_Cuoi_Ky": "Tồn CK", "Ton_Min": "Min", "Ton_Max": "Max",
-            "Gia_Tri_Ton_Cuoi_Ky": "GT Tồn CK (VNĐ)", "Gia_Tri_Vuot_Max": "Vượt Max (VNĐ)",
-            "Gia_Tri_Duoi_Min": "Thiếu Min (VNĐ)", "Khuyen_Nghi": "Khuyến nghị hành động",
-        }
-    )
+    ]
 
-    # Nút tải CSV/Excel gọn 1 hàng
-    dl1, dl2, dl3 = st.columns([0.9, 0.9, 2.4])
+    dl1, dl2, dl3 = st.columns([0.85, 0.85, 2.5])
     with dl1:
         st.download_button(
             "📥 Tải CSV",
-            data=df_table_full.to_csv(index=False).encode("utf-8-sig"),
+            data=df_export.to_csv(index=False).encode("utf-8-sig"),
             file_name="MBA_MIS_SKU_DaLoc.csv",
             mime="text/csv",
             width="stretch",
-            disabled=df_table_full.empty,
+            disabled=df_export.empty,
         )
     with dl2:
         st.download_button(
             "📥 Tải Excel",
-            data=to_excel_bytes(df_table_full) if not df_table_full.empty else b"",
+            data=to_excel_bytes(df_export) if not df_export.empty else b"",
             file_name="MBA_MIS_SKU_DaLoc.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             width="stretch",
-            disabled=df_table_full.empty,
+            disabled=df_export.empty,
         )
     with dl3:
-        st.caption("🟥 Dưới Ton_Min • 🟨 Vượt Ton_Max • 🟩 An toàn *(File tải về luôn đủ 15 cột)*")
-
-    def format_alert_money(row: pd.Series) -> str:
-        if row["Gia_Tri_Vuot_Max"] > 0:
-            return f"Dư {fmt_trieu(row['Gia_Tri_Vuot_Max'])}"
-        if row["Gia_Tri_Duoi_Min"] > 0:
-            return f"Thiếu {fmt_trieu(row['Gia_Tri_Duoi_Min'])}"
-        return "—"
-
-    if df_sku_filt.empty:
-        df_table_view = pd.DataFrame()
-        fmt_map = {}
-    elif table_view_mode == "Gọn (8 cột chính)":
-        df_table_view = pd.DataFrame(
-            {
-                "Mã": df_sku_filt["Ma_Hang"],
-                "Tên hàng": df_sku_filt["Ten_Hang"],
-                "Nhóm": df_sku_filt["Nhom_Hang"],
-                "Trạng thái": df_sku_filt["Trang_Thai_Ton"],
-                "Tồn CK": df_sku_filt["Ton_Cuoi_Ky"],
-                "Min–Max": [
-                    f"{int(mn)}–{int(mx)}"
-                    for mn, mx in zip(df_sku_filt["Ton_Min"], df_sku_filt["Ton_Max"])
-                ],
-                "Chênh lệch vốn": [format_alert_money(r) for _, r in df_sku_filt.iterrows()],
-                "Khuyến nghị hành động": df_sku_filt["Khuyen_Nghi"],
-            }
-        )
-        fmt_map = {"Tồn CK": "{:,.0f}"}
-    else:
-        df_table_view = df_table_full
-        fmt_map = {
-            "Tồn ĐK": "{:,.0f}", "Nhập 6T": "{:,.0f}", "Xuất 6T": "{:,.0f}", "Xuất (Lọc)": "{:,.0f}",
-            "Tồn CK": "{:,.0f}", "Min": "{:,.0f}", "Max": "{:,.0f}",
-            "GT Tồn CK (VNĐ)": "{:,.0f}", "Vượt Max (VNĐ)": "{:,.0f}", "Thiếu Min (VNĐ)": "{:,.0f}",
-        }
+        st.caption("🟥 Dưới Ton_Min • 🟨 Vượt Ton_Max • 🟩 An toàn")
 
     def highlight_status(row: pd.Series) -> list[str]:
         st_val = row["Trạng thái"]
@@ -725,13 +726,16 @@ with tab2:
             return ["background-color: #FEF3C7; color: #92400E; font-weight: 600;"] * len(row)
         return ["background-color: #ECFDF5; color: #065F46;"] * len(row)
 
-    if df_table_view.empty:
-        st.warning("Không có SKU khớp bộ lọc. Bấm **🔄 Đặt lại bộ lọc** ở góc trên bên phải.")
+    if df_table_9.empty:
+        st.warning("Không có mã SKU nào khớp bộ lọc. Bấm **🔄 Đặt lại bộ lọc** ở góc trên bên phải.")
     else:
         st.dataframe(
-            df_table_view.style.apply(highlight_status, axis=1).format(fmt_map),
+            df_table_9.style.apply(highlight_status, axis=1).format(
+                {"Tồn CK": "{:,.0f}", "Min": "{:,.0f}", "Max": "{:,.0f}"}
+            ),
             width="stretch",
-            height=460,
+            height=470,
+            hide_index=True,
         )
 
     st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
@@ -753,7 +757,7 @@ with tab2:
                 orientation="h",
                 text=df_chan["DT_Tr"].apply(lambda v: f"{v:,.0f}tr"),
                 color_discrete_sequence=[NAVY],
-                title="<b>Doanh thu theo Kênh / Bộ phận</b>",
+                title="<b>Doanh thu xuất kho đang phân bổ vào kênh nào?</b>",
                 labels={"DT_Tr": "Triệu VNĐ", "Kenh_Phan_Phoi_Hoac_Bo_Phan": ""},
             )
             fig_chan.update_traces(textposition="outside", cliponaxis=False)
@@ -766,7 +770,7 @@ with tab2:
             )
             st.plotly_chart(fig_chan, width="stretch")
         else:
-            st.info("Không có dữ liệu xuất kho cho bộ lọc hiện tại.")
+            st.info("Không có giao dịch xuất kho cho bộ lọc hiện tại.")
 
     with d2:
         if not df_sku_filt.empty:
@@ -783,8 +787,8 @@ with tab2:
                 color_discrete_map={"Dưới Ton_Min": RED, "Vượt Ton_Max": AMBER, "An toàn": TEAL},
                 text=df_ratio["Pct_Max"].apply(lambda v: f"{v:.0f}%"),
                 hover_data=["Ten_Hang", "Ton_Cuoi_Ky", "Ton_Min", "Ton_Max"],
-                title="<b>Tỷ lệ Tồn cuối kỳ / Ton_Max (%)</b>",
-                labels={"Pct_Max": "% so với Ton_Max", "Ma_Hang": "", "Trang_Thai_Ton": ""},
+                title="<b>Mã SKU nào đang vượt trần Ton_Max nhiều nhất?</b>",
+                labels={"Pct_Max": "% Tồn CK / Ton_Max", "Ma_Hang": "", "Trang_Thai_Ton": ""},
             )
             fig_map.add_vline(
                 x=100,
@@ -796,7 +800,7 @@ with tab2:
             )
             fig_map.update_traces(textposition="outside", cliponaxis=False)
             fig_map.update_layout(
-                xaxis=dict(range=[0, max(130.0, max_pct * 1.22)], gridcolor="#E2E8F0"),
+                xaxis=dict(range=[0, max(130.0, max_pct * 1.25)], gridcolor="#E2E8F0"),
                 uniformtext=dict(minsize=9, mode="hide"),
                 height=360,
                 margin=dict(t=60, b=65, l=10, r=40),
@@ -809,28 +813,25 @@ with tab2:
 
 
 # ==============================================================================
-# TAB 3: GIẢ LẬP ĐỘ NHẠY & THANH TRƯỢT QUYẾT ĐỊNH (WHAT-IF)
+# TAB 3: GIẢ LẬP WHAT-IF & KẾ HOẠCH HÀNH ĐỘNG (ACTIONABLE INSIGHTS)
 # ==============================================================================
 with tab3:
-    st.markdown("#### 🎚️ Giả Lập Độ Nhạy & Thanh Trượt Quyết Định (6 Tháng Tới)")
-    st.caption("Mục tiêu 25% = **642.6 triệu** (hòa vốn ở **41.6%**) • Mốc mặc định **45%** tạo biên an toàn **+2.0%**.")
+    st.markdown("#### 🎚️ Giả Lập Độ Nhạy & Quyết Định 6 Tháng Tới")
+    st.caption("Mục tiêu 25% = **642.6 triệu** (hòa vốn **41.6%**) • Mặc định **45%** tạo biên an toàn **+2.0%**.")
 
-    with st.expander("📐 Xem công thức mục tiêu 25% & lý do chọn mốc mặc định 45%", expanded=False):
+    with st.expander("📐 Xem phân tích chi tiết công thức 25% & lý do chọn mốc 45%", expanded=False):
         st.markdown(
             """
-            - **Công thức mục tiêu 25%:** Tổng vốn tồn cuối kỳ = **2,570.3 triệu VNĐ** (theo giá vốn `Gia_Nhap`).
-              Vì chi phí lưu kho tỷ lệ thuận với giá trị vốn tồn, để giảm **25%** cần giải phóng tối thiểu `2,570.3 × 25% = 642.6 triệu VNĐ` (≈ **643 triệu**).
-            - **Ngưỡng hòa vốn Điện tử & Nội thất:** Tổng vốn vượt `Ton_Max` của 2 nhóm này = **1,561.6 triệu VNĐ** (99.97% toàn kho)
-              → cần cắt giảm tối thiểu `642.6 / 1,561.6 = 41.15%` (hoặc **41.64%** sau khi trừ `7.65 triệu` bổ sung cho 6 SKU dưới `Ton_Min`).
-            - **Tại sao chọn mốc mặc định 45%?** Đạt **27.04%** tiết kiệm ròng (**695.1 triệu VNĐ**), vượt mục tiêu **+2.04%**,
-              tránh xả hàng cực đoan (80%–100%) gây chiết khấu sâu mà vẫn giữ đủ tồn đệm khi nhu cầu tăng **+20%**.
+            - **Công thức mục tiêu 25%:** Tổng vốn tồn cuối kỳ = **2,570.3 triệu VNĐ** (`Gia_Nhap`) → giảm 25% chi phí lưu kho cần giải phóng tối thiểu `2,570.3 × 25% = 642.6 triệu VNĐ`.
+            - **Ngưỡng hòa vốn Điện tử & Nội thất:** Tổng tồn vượt Max của 2 nhóm = **1,561.6 triệu** (99.97% toàn kho) → cần cắt tối thiểu `41.15%` gộp (`41.64%` ròng sau khi trừ `7.65 triệu` bù 6 mã dưới Min).
+            - **Lý do chọn mốc mặc định 45%:** Đạt **27.04%** tiết kiệm ròng (**695.1 triệu**), vượt mục tiêu +2.04%, dễ triển khai mà không cần chiết khấu xả hàng sâu.
             """
         )
 
     s1, s2 = st.columns(2, gap="medium")
     with s1:
         cut_excess_pct = st.slider(
-            "1. Cắt giảm tồn vượt `Ton_Max` — Điện tử & Nội thất (%)",
+            "1. Cắt giảm phần tồn vượt `Ton_Max` — Điện tử & Nội thất (%)",
             min_value=0,
             max_value=100,
             value=45,
@@ -848,7 +849,7 @@ with tab3:
     o1, o2 = st.columns([1.5, 1.0])
     with o1:
         replenish_under_min = st.checkbox(
-            "Bổ sung 6 SKU thiếu về mức `Ton_Min` (+7.65 triệu VNĐ)",
+            "Bổ sung 6 SKU thiếu đạt `Ton_Min` (+7.65 triệu VNĐ)",
             value=True,
         )
     with o2:
@@ -860,7 +861,7 @@ with tab3:
             step=1.0,
         )
 
-    # Tính toán mô hình What-If (giữ nguyên 100% logic đã kiểm chứng)
+    # Tính toán mô hình What-If
     df_sim = df_sku.copy()
     is_target = df_sim["Nhom_Hang"].isin(["Điện tử", "Nội thất"])
     df_sim["SL_Cat_Giam"] = 0.0
@@ -903,18 +904,86 @@ with tab3:
     w4.metric(
         "SKU đứt gãy (tồn âm)",
         f"{len(stockout_skus)} SKU",
-        delta="An toàn cung ứng" if len(stockout_skus) == 0 else "Cần nâng ROP!",
+        delta="Không đứt gãy" if len(stockout_skus) == 0 else "Cần nâng ROP!",
         delta_color="normal" if len(stockout_skus) == 0 else "inverse",
     )
 
-    if net_save_pct >= 25.0 and len(stockout_skus) == 0:
-        st.success(f"✅ Đạt mục tiêu: Giảm **{net_save_pct:.2f}%** chi phí lưu kho (≥25%) và **0 SKU đứt gãy**.")
-    elif len(stockout_skus) > 0:
+    # Hộp kết luận hành động nổi bật tự đổi màu Xanh / Vàng / Đỏ ngay phía trên biểu đồ
+    if len(stockout_skus) > 0:
         bad_codes = ", ".join(stockout_skus["Ma_Hang"].tolist())
-        st.error(f"🚨 Cảnh báo đứt gãy ({len(stockout_skus)} SKU tồn âm): `{bad_codes}` khi nhu cầu `{demand_change_pct:+d}%`.")
+        st.markdown(
+            f"""
+            <div class="decision-box decision-danger">
+                🚨 <b>KẾT LUẬN HÀNH ĐỘNG (CẢNH BÁO ĐỎ — RỦI RO ĐỨT HÀNG):</b>
+                Khi nhu cầu biến động <b>{demand_change_pct:+d}%</b>, có <b>{len(stockout_skus)} SKU bị tồn âm</b>
+                (<code>{bad_codes}</code>). <b>Hành động ngay:</b> Giữ kế hoạch cắt tồn dư Điện tử/Nội thất nhưng
+                phải <b>nâng điểm tái đặt hàng (ROP)</b> cho các mã tiêu hao nhanh trước khi áp dụng.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    elif net_save_pct >= 25.0:
+        st.markdown(
+            f"""
+            <div class="decision-box decision-ok">
+                ✅ <b>KẾT LUẬN HÀNH ĐỘNG (MÀU XANH — SẴN SÀNG PHÊ DUYỆT):</b>
+                Cắt <b>{cut_excess_pct}%</b> tồn vượt Max nhóm Điện tử &amp; Nội thất giúp giải phóng ròng
+                <b>{fmt_trieu(net_released)}</b> (giảm <b>{net_save_pct:.2f}%</b> chi phí lưu kho ≥ mục tiêu 25%,
+                tiết kiệm <b>{fmt_trieu(annual_saved)}/năm</b>) và <b>0 SKU đứt gãy cung ứng</b>.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     else:
-        st.warning(f"⚠️ Chưa đạt 25% (hiện đạt {net_save_pct:.2f}%). Hãy tăng Thanh trượt 1 lên từ **42%**.")
+        st.markdown(
+            f"""
+            <div class="decision-box decision-warn">
+                ⚠️ <b>KẾT LUẬN HÀNH ĐỘNG (CẢNH BÁO VÀNG — CHƯA ĐẠT 25%):</b>
+                Kịch bản hiện tại mới tiết kiệm <b>{net_save_pct:.2f}%</b> chi phí lưu kho (thiếu
+                <b>{25.0 - net_save_pct:.2f}%</b>). Hãy tăng Thanh trượt 1 lên tối thiểu <b>42%–45%</b> để đạt mục tiêu.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
+    # Bảng tóm tắt ngắn gọn: 3 việc cần làm ngay trong tuần tới cho Mua hàng & Kho
+    stockout_note = (
+        f"Nâng ngay điểm tái đặt hàng (ROP) cho {len(stockout_skus)} mã tồn âm ({', '.join(stockout_skus['Ma_Hang'].tolist())})."
+        if len(stockout_skus) > 0
+        else "Khóa lịch kiểm đếm chiều Thứ 6 & ngày 18 hằng tháng để đón đỉnh Thứ 2 (32.6%) và Cuối tháng (46.5%)."
+    )
+    df_actions_week = pd.DataFrame(
+        [
+            {
+                "Ưu tiên": "Việc 1",
+                "Bộ phận phụ trách": "Mua hàng",
+                "Hành động cần làm ngay trong tuần tới": (
+                    f"Tạm dừng nhập mới & siết trần Ton_Max cho 5 mã Điện tử/Nội thất dư lớn nhất "
+                    f"(HH001, HH005, HH013, HH011, HH004) — mục tiêu cắt {cut_excess_pct}% phần vượt Max."
+                ),
+                "Kết quả kỳ vọng": f"Giải phóng {fmt_trieu(gross_released)} vốn",
+            },
+            {
+                "Ưu tiên": "Việc 2",
+                "Bộ phận phụ trách": "Mua hàng & Kho",
+                "Hành động cần làm ngay trong tuần tới": (
+                    "Đặt bổ sung khẩn cấp 6 mã đang dưới Ton_Min (HH002, HH009, HH015, HH017, HH018, HH020) "
+                    "đưa về mức an toàn trước đợt xuất cuối tháng."
+                ),
+                "Kết quả kỳ vọng": "Chặn 100% lỗi thiếu hàng (vốn chỉ 7.6 tr)",
+            },
+            {
+                "Ưu tiên": "Việc 3",
+                "Bộ phận phụ trách": "Kho vận",
+                "Hành động cần làm ngay trong tuần tới": stockout_note,
+                "Kết quả kỳ vọng": "Hài lòng ≥4.5★, chờ giao ≤1.5 ngày",
+            },
+        ]
+    )
+    st.markdown("**📌 3 việc cần làm ngay trong tuần tới (Mua hàng & Kho):**")
+    st.dataframe(df_actions_week, width="stretch", hide_index=True)
+
+    # 2 biểu đồ What-If chuẩn 4 màu ngữ nghĩa, không chồng chữ
     sc1, sc2 = st.columns(2, gap="medium")
 
     with sc1:
@@ -954,9 +1023,9 @@ with tab3:
             )
         )
         fig_sens.update_layout(
-            title=dict(text="<b>Độ nhạy: % Giảm chi phí theo tỷ lệ cắt tồn</b>", font=dict(size=14, color=NAVY), x=0),
+            title=dict(text="<b>Cắt giảm bao nhiêu % tồn dư để đạt mục tiêu?</b>", font=dict(size=14, color=NAVY), x=0),
             xaxis=dict(title="Tỷ lệ cắt tồn vượt Max (%)", range=[-3, 105]),
-            yaxis=dict(title="% Giảm chi phí", range=[min(-5.0, min(ys) - 3), max(ys) * 1.22], gridcolor="#E2E8F0"),
+            yaxis=dict(title="% Giảm chi phí", range=[min(-5.0, min(ys) - 3), max(ys) * 1.25], gridcolor="#E2E8F0"),
             height=380,
             margin=dict(t=65, b=70, l=55, r=25),
             plot_bgcolor="white",
@@ -974,10 +1043,10 @@ with tab3:
             y="Ma_Hang",
             orientation="h",
             color="Trang_Thai_Moi",
-            color_discrete_map={"Đứt gãy (<0)": RED, "Dưới Min": AMBER, "Vượt Max": BLUE, "An toàn": TEAL},
+            color_discrete_map={"Đứt gãy (<0)": RED, "Dưới Min": AMBER, "Vượt Max": NAVY, "An toàn": TEAL},
             hover_data=["Ten_Hang", "Ton_Sau_Co_Cau", "Ton_Min", "Ton_Max"],
-            title=f"<b>Tồn kho dự kiến 6T (nhu cầu {demand_change_pct:+d}%)</b>",
-            labels={"Ton_Du_Kien_6T": "Đơn vị tồn dự kiến", "Ma_Hang": "", "Trang_Thai_Moi": ""},
+            title=f"<b>Mã SKU nào rủi ro tồn âm khi nhu cầu {demand_change_pct:+d}%?</b>",
+            labels={"Ton_Du_Kien_6T": "Tồn dự kiến 6 tháng (đv)", "Ma_Hang": "", "Trang_Thai_Moi": ""},
         )
         fig_stress.add_vline(
             x=0,
@@ -989,7 +1058,7 @@ with tab3:
         )
         fig_stress.update_traces(cliponaxis=False)
         fig_stress.update_layout(
-            xaxis=dict(range=[min(-25.0, min_x * 1.2), max_x * 1.18], gridcolor="#E2E8F0"),
+            xaxis=dict(range=[min(-25.0, min_x * 1.25), max_x * 1.22], gridcolor="#E2E8F0"),
             uniformtext=dict(minsize=9, mode="hide"),
             height=380,
             margin=dict(t=65, b=70, l=10, r=25),
@@ -1003,7 +1072,7 @@ with tab3:
             ["Ma_Hang", "Ten_Hang", "Nhom_Hang", "Ton_Cuoi_Ky", "SL_Cat_Giam", "SL_Bo_Sung", "Ton_Du_Kien_6T", "Trang_Thai_Moi"]
         ].rename(
             columns={
-                "Ma_Hang": "Mã", "Ten_Hang": "Tên hàng", "Nhom_Hang": "Nhóm",
+                "Ma_Hang": "Mã SKU", "Ten_Hang": "Tên hàng", "Nhom_Hang": "Nhóm hàng",
                 "Ton_Cuoi_Ky": "Tồn hiện tại", "SL_Cat_Giam": "Cắt vượt Max",
                 "SL_Bo_Sung": "Bù Min", "Ton_Du_Kien_6T": "Tồn dự kiến 6T", "Trang_Thai_Moi": "Trạng thái",
             }
@@ -1014,6 +1083,7 @@ with tab3:
             ),
             width="stretch",
             height=380,
+            hide_index=True,
         )
 
     with st.expander("📘 README & 3 Giới hạn kỹ thuật của mô hình", expanded=False):
@@ -1023,17 +1093,17 @@ with tab3:
                 """
                 **Thông tin sản phẩm & cập nhật**
                 - **Mục đích:** Tối ưu hạn mức nhập (`Ton_Min`/`Ton_Max`) nhằm giảm **25% chi phí lưu kho** mà không đứt hàng.
-                - **Nguồn dữ liệu:** `data/cleaned/MBA_MIS_DuLieu_Kho_StarSchema_Cleaned.xlsx` (đã qua ETL kiểm toán `docs/data_quality_log.md`).
-                - **Cập nhật:** Chạy `python scripts/etl_clean_and_verify.py` hằng tháng và đẩy file sạch lên GitHub.
-                - **Duy trì:** Trưởng phòng Kho vận (Business Owner) & Chuyên viên BI/Kiểm soát tồn kho (Data Steward).
+                - **Nguồn dữ liệu:** `data/cleaned/MBA_MIS_DuLieu_Kho_StarSchema_Cleaned.xlsx` (kiểm toán tại `docs/data_quality_log.md`).
+                - **Cập nhật:** Chạy `python scripts/etl_clean_and_verify.py` hằng tháng rồi tải file sạch lên GitHub.
+                - **Duy trì:** Trưởng phòng Kho vận (Business Owner) & Chuyên viên BI / Kiểm soát tồn kho (Data Steward).
                 """
             )
         with r2:
             st.markdown(
                 """
                 **3 Giới hạn kỹ thuật đã biết**
-                1. **Chi phí lưu kho tuyến tính theo giá vốn (`Gia_Nhap`):** Chưa tách định phí mặt bằng và thể tích chiếm chỗ (nhóm Nội thất cồng kềnh).
-                2. **Chuỗi dữ liệu 6 tháng & thiếu Lead Time thực tế:** Chưa phủ mùa vụ 12 tháng (Q4/Tết) và độ lệch chuẩn giao hàng NCC để tính Safety Stock động.
+                1. **Chi phí lưu kho tuyến tính theo giá vốn (`Gia_Nhap`):** Chưa tách định phí kho bãi và thể tích chiếm chỗ (nhóm Nội thất cồng kềnh).
+                2. **Chuỗi dữ liệu 6 tháng & thiếu Lead Time thực tế:** Chưa phủ mùa vụ 12 tháng (Q4/Tết) và độ lệch chuẩn giao hàng để tính Safety Stock động.
                 3. **20 phiếu khuyết kênh & thiếu chi phí đặt hàng (`S`):** 20 dòng gán `"Chưa phân loại"` và chưa có chi phí cố định mỗi lô đặt để tính EOQ.
                 """
             )
