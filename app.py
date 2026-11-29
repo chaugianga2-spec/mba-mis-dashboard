@@ -381,8 +381,9 @@ with tab1:
                 x=df_nhom_plot["Nhom_Hang"],
                 y=df_nhom_plot["Vuot_Max_Tr"],
                 marker_color=AMBER,
-                text=df_nhom_plot["Vuot_Max_Tr"].apply(lambda v: f"+{v:,.0f}tr" if v >= 10 else ""),
+                text=df_nhom_plot["Vuot_Max_Tr"].apply(lambda v: f"+{v:,.0f}tr" if v >= 5 else ""),
                 textposition="outside",
+                constraintext="none",
                 textfont=dict(color=AMBER, size=11),
                 cliponaxis=False,
                 hovertemplate="<b>%{x}</b><br>Vượt Ton_Max: %{y:,.1f} triệu<extra></extra>",
@@ -474,7 +475,7 @@ with tab1:
                 line=dict(color=NAVY, width=3),
                 marker=dict(size=9, color=NAVY),
                 text=df_surv_agg["Cho_Giao_TB"].apply(lambda v: f"{v:.1f} ngày"),
-                textposition="top center",
+                textposition=["top center", "bottom center", "top center"],
                 textfont=dict(color=NAVY, size=11),
                 cliponaxis=False,
                 hovertemplate="<b>%{x}</b><br>Thời gian chờ giao: %{y:.2f} ngày<extra></extra>",
@@ -498,7 +499,7 @@ with tab1:
             ),
             uniformtext=dict(minsize=9, mode="hide"),
             legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="center", x=0.5),
-            margin=dict(t=65, b=75, l=50, r=55),
+            margin=dict(t=65, b=75, l=50, r=65),
             height=390,
             plot_bgcolor="white",
         )
@@ -736,6 +737,10 @@ with tab2:
             width="stretch",
             height=470,
             hide_index=True,
+            column_config={
+                "Tên hàng": st.column_config.TextColumn("Tên hàng", width="medium"),
+                "Hành động đề xuất": st.column_config.TextColumn("Hành động đề xuất", width="large"),
+            },
         )
 
     st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
@@ -795,7 +800,7 @@ with tab2:
                 line_dash="dash",
                 line_color=AMBER,
                 annotation_text="Max (100%)",
-                annotation_position="top right",
+                annotation_position="bottom right",
                 annotation_font=dict(color=AMBER, size=11),
             )
             fig_map.update_traces(textposition="outside", cliponaxis=False)
@@ -981,7 +986,7 @@ with tab3:
         ]
     )
     st.markdown("**📌 3 việc cần làm ngay trong tuần tới (Mua hàng & Kho):**")
-    st.dataframe(df_actions_week, width="stretch", hide_index=True)
+    st.table(df_actions_week.set_index("Ưu tiên"))
 
     # 2 biểu đồ What-If chuẩn 4 màu ngữ nghĩa, không chồng chữ
     sc1, sc2 = st.columns(2, gap="medium")
@@ -1053,7 +1058,7 @@ with tab3:
             line_color=RED,
             line_width=2,
             annotation_text="Ngưỡng 0",
-            annotation_position="top right",
+            annotation_position="bottom right",
             annotation_font=dict(color=RED, size=11),
         )
         fig_stress.update_traces(cliponaxis=False)
