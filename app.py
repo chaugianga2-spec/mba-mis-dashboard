@@ -1091,19 +1091,28 @@ with tab3:
             hide_index=True,
         )
 
-    with st.expander("📘 README & 3 Giới hạn kỹ thuật của mô hình", expanded=False):
-        r1, r2 = st.columns(2)
+    with st.expander("📘 README, Chi phí vận hành 1 năm & 3 Giới hạn kỹ thuật", expanded=False):
+        r1, r2, r3 = st.columns(3)
         with r1:
             st.markdown(
                 """
-                **Thông tin sản phẩm & cập nhật**
-                - **Mục đích:** Tối ưu hạn mức nhập (`Ton_Min`/`Ton_Max`) nhằm giảm **25% chi phí lưu kho** mà không đứt hàng.
+                **Thông tin sản phẩm & bàn giao**
+                - **Mục đích:** Tối ưu hạn mức nhập (`Ton_Min`/`Ton_Max`) để giảm **25% chi phí lưu kho** mà không đứt hàng.
                 - **Nguồn dữ liệu:** `data/cleaned/MBA_MIS_DuLieu_Kho_StarSchema_Cleaned.xlsx` (kiểm toán tại `docs/data_quality_log.md`).
-                - **Cập nhật:** Chạy `python scripts/etl_clean_and_verify.py` hằng tháng rồi tải file sạch lên GitHub.
-                - **Duy trì:** Trưởng phòng Kho vận (Business Owner) & Chuyên viên BI / Kiểm soát tồn kho (Data Steward).
+                - **Cập nhật định kỳ:** Chạy `python scripts/etl_clean_and_verify.py` và rà soát cảnh báo trước ngày 20 hằng tháng.
+                - **Tiếp nhận duy trì sau môn học:** Chuyên viên Kế toán Kho / Nhân viên Tổng hợp Vận hành (Kho vận – Hành chính); bàn giao trọn bộ mã nguồn và chạy thử 1 chu kỳ dữ liệu thật trước cuối tuần 6.
                 """
             )
         with r2:
+            st.markdown(
+                """
+                **Ước tính chi phí vận hành 1 năm & Rủi ro**
+                - **Phương án Cloud miễn phí** (GitHub Public + Streamlit Cloud): Hạ tầng **0 VNĐ/năm**, nhân sự vận hành **~18 giờ/năm** (~1,5 giờ/tháng) + bảo trì SKU/ngưỡng **~4 giờ/năm** (tổng **~22 giờ/năm**).
+                - **Phương án mở rộng bảo mật nội bộ** (VPS/Server nội bộ hoặc GitHub Private): Hạ tầng **~3.000.000 VNĐ/năm** + **~22 giờ/năm** vận hành & bảo trì.
+                - **3 rủi ro kỹ thuật cần kiểm soát:** (1) App ngủ đông sau 7 ngày không truy cập (khởi động lại 15–20s); (2) Lệch cấu trúc tệp Excel nguồn (Schema Drift); (3) Lộ dữ liệu nội bộ nếu quên ẩn danh khi đẩy lên kho công khai.
+                """
+            )
+        with r3:
             st.markdown(
                 """
                 **3 Giới hạn kỹ thuật đã biết**
